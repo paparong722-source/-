@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>華齊堂 排班表</title>
+<style>
+  :root{
+    --paper:#F6F1E4;
+    --paper-dark:#EDE4CE;
+    --ink:#2B2620;
+    --jade:#2F4A3E;
+    --jade-light:#DCE6DE;
+    --gold:#B8892B;
+    --gold-light:#F1E3C2;
+    --clay:#B5533C;
+    --clay-light:#F3DCD2;
+    --line:#C9BFA5;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper-dark);
+    font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+    color:var(--ink);
+    padding:18px 10px 60px;
+  }
+  .wrap{max-width:1100px;margin:0 auto;}
+
+  .letterhead{
+    display:flex;align-items:center;gap:16px;
+    padding:20px 22px;
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-radius:4px;
+    margin-bottom:14px;
+  }
+  .seal{
+    width:54px;height:54px;flex:0 0 auto;
+    border:3px solid var(--clay);
+    border-radius:6px;
+    display:flex;align-items:center;justify-content:center;
+    color:var(--clay);
+    font-family:"Noto Serif TC",serif;
+    font-weight:700;font-size:20px;
+    transform:rotate(-4deg);
+    writing-mode:vertical-rl;letter-spacing:2px;
+  }
+  .letterhead h1{
+    font-family:"Noto Serif TC",serif;
+    font-size:22px;margin:0 0 4px;font-weight:700;letter-spacing:1px;
+  }
+  .letterhead .sub{font-size:13px;color:#6b6252;}
+  .meta-row{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:10px;font-size:13px;align-items:center;}
+  .meta-row label{color:#6b6252;margin-right:4px;}
+  .meta-row input, .meta-row select{
+    font-family:inherit;font-size:13px;border:1px solid var(--line);
+    background:#fff;border-radius:3px;padding:4px 7px;
+  }
+  button.primary{
+    padding:6px 14px;border-radius:3px;border:1px solid var(--jade);
+    background:var(--jade);color:#fff;font-size:12.5px;cursor:pointer;
+  }
+
+  .shift-settings{
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-radius:4px;
+    padding:12px 16px;
+    margin-bottom:14px;
+    font-size:12.5px;
+  }
+  .shift-settings h3{
+    margin:0 0 8px;font-size:13px;font-family:"Noto Serif TC",serif;color:var(--jade);
+  }
+  .shift-defs{display:flex;flex-wrap:wrap;gap:14px;}
+  .shift-def{
+    display:flex;align-items:center;gap:6px;
+    background:#fff;border:1px solid var(--line);border-radius:4px;
+    padding:6px 10px;
+  }
+  .shift-def .code-badge{
+    width:22px;height:22px;border-radius:4px;
+    background:var(--jade);color:#fff;font-weight:700;
+    display:flex;align-items:center;justify-content:center;font-size:12px;
+  }
+  .shift-def input{width:56px;font-size:12px;border:1px solid var(--line);border-radius:3px;padding:3px 4px;}
+  .shift-def span.arrow{color:#8a8168;}
+  .shift-def span.hrs{color:var(--jade);font-weight:600;min-width:34px;}
+
+  .legend{
+    display:flex;flex-wrap:wrap;gap:8px;
+    padding:10px 14px;background:var(--paper);
+    border:1px solid var(--line);border-radius:4px;
+    margin-bottom:18px;font-size:12px;
+  }
+  .legend span.tag{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:12px;border:1px solid var(--line);background:#fff;}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block;}
+  .dot.work{background:var(--jade);}
+  .dot.off{background:var(--gold);}
+  .dot.leave{background:var(--clay);}
+
+  .employee-block{
+    background:var(--paper);border:1px solid var(--line);border-radius:4px;
+    margin-bottom:22px;overflow:hidden;
+  }
+  .emp-header{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:12px 16px;background:var(--jade);color:var(--paper);
+  }
+  .emp-header input{
+    font-family:"Noto Serif TC",serif;font-size:17px;font-weight:700;
+    background:transparent;border:none;color:#fff;
+    border-bottom:1px dashed rgba(255,255,255,.5);padding:2px 2px;width:140px;
+  }
+  .emp-summary{font-size:12px;display:flex;gap:14px;flex-wrap:wrap;}
+  .emp-summary b{font-size:14px;}
+
+  .grid-scroll{overflow-x:auto;}
+  table.sched{border-collapse:collapse;width:100%;min-width:900px;font-size:12px;}
+  table.sched th, table.sched td{border:1px solid var(--line);text-align:center;padding:4px 2px;}
+  table.sched thead th{background:var(--paper-dark);font-weight:600;font-size:11px;padding:6px 2px;}
+  table.sched thead tr.weekday th{font-weight:400;color:#6b6252;font-size:10px;}
+  th.weekend-col, td.weekend-col{background:#F0E9D6;}
+
+  select.code-select{
+    width:52px;font-size:13px;border:none;background:transparent;
+    text-align:center;font-weight:700;padding:3px 0;
+  }
+  td.shift-cell.is-work select.code-select{color:var(--jade);}
+  td.shift-cell.is-off select.code-select{color:var(--gold);}
+  td.shift-cell.is-leave select.code-select{color:var(--clay);}
+  td.shift-cell.is-work{background:var(--jade-light);}
+  td.shift-cell.is-off{background:var(--gold-light);}
+  td.shift-cell.is-leave{background:var(--clay-light);}
+
+  td.hours-cell{font-weight:600;color:var(--jade);font-size:11px;}
+  td.time-cell{font-size:10px;color:#6b6252;}
+
+  .row-label th{text-align:left;font-size:10px;color:#6b6252;font-weight:500;padding-left:6px;background:var(--paper);position:sticky;left:0;}
+
+  .totals-bar{display:flex;flex-wrap:wrap;gap:18px;padding:12px 16px;background:var(--paper-dark);font-size:12px;border-top:1px solid var(--line);}
+  .totals-bar .stat{display:flex;flex-direction:column;gap:2px;}
+  .totals-bar .stat b{font-size:18px;font-family:"Noto Serif TC",serif;color:var(--jade);}
+
+  .note{font-size:11.5px;color:#7a715c;line-height:1.7;background:var(--paper);border:1px dashed var(--line);border-radius:4px;padding:10px 14px;margin-top:6px;}
+  .footer-note{text-align:center;font-size:11px;color:#8a8168;margin-top:26px;}
+
+  @media (max-width:640px){
+    .letterhead{flex-direction:column;align-items:flex-start;}
+    .emp-header{flex-direction:column;align-items:flex-start;gap:8px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="letterhead">
+    <div class="seal">堂</div>
+    <div style="flex:1">
+      <h1><input id="storeName" value="華齊堂 崇德店" style="font:inherit;background:transparent;border:none;width:100%;color:var(--ink);"></h1>
+      <div class="sub">月份排班表 · 選代號自動算時數,不用手動輸入時間</div>
+      <div class="meta-row">
+        <span><label>年 (西元)</label><input type="number" id="yearInput" value="2026" style="width:70px"></span>
+        <span><label>月</label><input type="number" id="monthInput" value="8" min="1" max="12" style="width:50px"></span>
+        <button id="regenBtn" class="primary">套用月份</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="shift-settings">
+    <h3>班別時間設定(改這裡,全部套用)</h3>
+    <div class="shift-defs" id="shiftDefsWrap"></div>
+  </div>
+
+  <div class="legend">
+    <span class="tag"><span class="dot work"></span> A / B / O 上班班別</span>
+    <span class="tag"><span class="dot off"></span> 休 公休(不上班)</span>
+    <span class="tag"><span class="dot leave"></span> 特 / 事 / 病 等請假</span>
+  </div>
+
+  <div id="employeesContainer"></div>
+
+  <div class="note">
+    使用說明:先在上面「班別時間設定」把 A、B、O 的上下班時間設好(已依你說的 A=11:00–16:00、B=16:00–21:00、O=11:00–21:00 預填),之後每天只要在表格點選代號,時數會自動帶出來,不用再手動輸入時間。選「休」是公休,選「特/事/病/婚/產」是請假,這兩類都不計入上班時數。所有資料只存在這個頁面裡,離開或重新整理會清空,填完建議截圖或用瀏覽器「列印成PDF」保存。
+  </div>
+
+  <div class="footer-note">華齊堂 · 內部排班工具</div>
+</div>
+
+<script>
+const WORK_CODES = ["A","B","O"];
+const OFF_CODE = "休";
+const LEAVE_CODES = ["特","事","病","婚","產","其他"];
+const ALL_CODES = [...WORK_CODES, OFF_CODE, ...LEAVE_CODES];
+
+let shiftDefs = {
+  A: {in:"11:00", out:"16:00"},
+  B: {in:"16:00", out:"21:00"},
+  O: {in:"11:00", out:"21:00"}
+};
+
+function daysInMonth(y,m){ return new Date(y, m, 0).getDate(); }
+function weekdayLabel(y,m,d){
+  const wd = new Date(y, m-1, d).getDay();
+  return ["日","一","二","三","四","五","六"][wd];
+}
+function timeToMinutes(t){
+  if(!t) return null;
+  const p = t.split(":");
+  if(p.length<2) return null;
+  const h=parseInt(p[0],10), m=parseInt(p[1],10);
+  if(isNaN(h)||isNaN(m)) return null;
+  return h*60+m;
+}
+function shiftHours(code){
+  if(!WORK_CODES.includes(code)) return null;
+  const def = shiftDefs[code];
+  const a = timeToMinutes(def.in), b = timeToMinutes(def.out);
+  if(a===null||b===null) return null;
+  let diff = b-a;
+  if(diff<0) diff += 24*60;
+  return diff/60;
+}
+
+let employees = [
+  {name:"思頤", data:{}},
+  {name:"采鳳", data:{}}
+];
+
+function renderShiftDefs(){
+  const wrap = document.getElementById('shiftDefsWrap');
+  wrap.innerHTML = "";
+  WORK_CODES.forEach(code=>{
+    const def = shiftDefs[code];
+    const hrs = shiftHours(code);
+    const div = document.createElement('div');
+    div.className = 'shift-def';
+    div.innerHTML = `
+      <span class="code-badge">${code}</span>
+      <input type="text" class="shift-in" data-code="${code}" value="${def.in}">
+      <span class="arrow">→</span>
+      <input type="text" class="shift-out" data-code="${code}" value="${def.out}">
+      <span class="hrs">${hrs!==null?hrs.toFixed(1)+'hr':''}</span>
+    `;
+    wrap.appendChild(div);
+  });
+  wrap.querySelectorAll('.shift-in, .shift-out').forEach(el=>{
+    el.addEventListener('change', (e)=>{
+      const code = e.target.dataset.code;
+      if(e.target.classList.contains('shift-in')) shiftDefs[code].in = e.target.value;
+      else shiftDefs[code].out = e.target.value;
+      render();
+    });
+  });
+}
+
+function render(){
+  renderShiftDefs();
+  const year = parseInt(document.getElementById('yearInput').value,10);
+  const month = parseInt(document.getElementById('monthInput').value,10);
+  const nDays = daysInMonth(year, month);
+  const container = document.getElementById('employeesContainer');
+  container.innerHTML = "";
+
+  employees.forEach((emp, empIdx) => {
+    for(let d=1; d<=nDays; d++){
+      if(!emp.data[d]) emp.data[d] = "A";
+    }
+
+    const block = document.createElement('div');
+    block.className = 'employee-block';
+
+    const header = document.createElement('div');
+    header.className = 'emp-header';
+    header.innerHTML = `
+      <input value="${emp.name}" data-emp="${empIdx}" class="emp-name-input">
+      <div class="emp-summary" id="summary-${empIdx}"></div>
+    `;
+    block.appendChild(header);
+
+    const scrollWrap = document.createElement('div');
+    scrollWrap.className = 'grid-scroll';
+    const table = document.createElement('table');
+    table.className = 'sched';
+
+    let theadDayRow = '<tr><th style="min-width:70px;">日期</th>';
+    let theadWdRow = '<tr class="weekday"><th></th>';
+    for(let d=1; d<=nDays; d++){
+      const wd = weekdayLabel(year, month, d);
+      const isWeekend = (wd==="六"||wd==="日");
+      theadDayRow += `<th class="${isWeekend?'weekend-col':''}">${d}</th>`;
+      theadWdRow += `<th class="${isWeekend?'weekend-col':''}">${wd}</th>`;
+    }
+    theadDayRow += '</tr>'; theadWdRow += '</tr>';
+
+    let bodyShiftRow = '<tr><th style="text-align:left;padding-left:6px;">班別</th>';
+    let bodyTimeRow = '<tr><th style="text-align:left;padding-left:6px;">時段</th>';
+    let bodyHoursRow = '<tr><th style="text-align:left;padding-left:6px;">時數</th>';
+
+    for(let d=1; d<=nDays; d++){
+      const code = emp.data[d];
+      const isWork = WORK_CODES.includes(code);
+      const isOff = code===OFF_CODE;
+      const cls = isWork ? 'is-work' : (isOff ? 'is-off' : 'is-leave');
+
+      let options = ALL_CODES.map(c=>`<option value="${c}" ${code===c?'selected':''}>${c}</option>`).join('');
+      bodyShiftRow += `<td class="shift-cell ${cls}"><select class="code-select" data-emp="${empIdx}" data-day="${d}">${options}</select></td>`;
+
+      if(isWork){
+        const def = shiftDefs[code];
+        bodyTimeRow += `<td class="time-cell">${def.in}<br>${def.out}</td>`;
+        const h = shiftHours(code);
+        bodyHoursRow += `<td class="hours-cell">${h!==null?h.toFixed(1):''}</td>`;
+      } else {
+        bodyTimeRow += `<td class="time-cell">-</td>`;
+        bodyHoursRow += `<td class="hours-cell">-</td>`;
+      }
+    }
+    bodyShiftRow += '</tr>'; bodyTimeRow += '</tr>'; bodyHoursRow += '</tr>';
+
+    table.innerHTML = `<thead>${theadDayRow}${theadWdRow}</thead><tbody>${bodyShiftRow}${bodyTimeRow}${bodyHoursRow}</tbody>`;
+    scrollWrap.appendChild(table);
+    block.appendChild(scrollWrap);
+
+    const totals = document.createElement('div');
+    totals.className = 'totals-bar';
+    totals.id = `totals-${empIdx}`;
+    block.appendChild(totals);
+
+    container.appendChild(block);
+    updateSummary(empIdx, nDays);
+  });
+
+  attachHandlers(nDays);
+}
+
+function updateSummary(empIdx, nDays){
+  const emp = employees[empIdx];
+  let workDays=0, offDays=0, leaveDays=0, totalHours=0;
+  for(let d=1; d<=nDays; d++){
+    const code = emp.data[d];
+    if(code===OFF_CODE) offDays++;
+    else if(LEAVE_CODES.includes(code)) leaveDays++;
+    else{
+      workDays++;
+      const h = shiftHours(code);
+      if(h!==null) totalHours += h;
+    }
+  }
+  const summaryEl = document.getElementById(`summary-${empIdx}`);
+  if(summaryEl){
+    summaryEl.innerHTML = `<span>上班 <b>${workDays}</b> 天</span><span>公休 <b>${offDays}</b> 天</span><span>請假 <b>${leaveDays}</b> 天</span>`;
+  }
+  const totalsEl = document.getElementById(`totals-${empIdx}`);
+  if(totalsEl){
+    totalsEl.innerHTML = `
+      <div class="stat"><span>本月上班天數</span><b>${workDays} 天</b></div>
+      <div class="stat"><span>本月公休天數</span><b>${offDays} 天</b></div>
+      <div class="stat"><span>請假天數</span><b>${leaveDays} 天</b></div>
+      <div class="stat"><span>累計上班時數</span><b>${totalHours.toFixed(1)} hr</b></div>
+    `;
+  }
+}
+
+function attachHandlers(nDays){
+  document.querySelectorAll('.code-select').forEach(el=>{
+    el.addEventListener('change', (e)=>{
+      const empIdx = e.target.dataset.emp, day = e.target.dataset.day;
+      employees[empIdx].data[day] = e.target.value;
+      render();
+    });
+  });
+  document.querySelectorAll('.emp-name-input').forEach(el=>{
+    el.addEventListener('change', (e)=>{
+      employees[e.target.dataset.emp].name = e.target.value;
+    });
+  });
+}
+
+document.getElementById('regenBtn').addEventListener('click', render);
+render();
+</script>
+</body>
+</html>
